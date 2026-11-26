@@ -100,6 +100,10 @@ ul.req{columns:2 240px;border:1.5px dashed var(--line);border-radius:12px;paddin
 #sendMsg.err{display:block;background:#fdecea;color:#9b1c1c}
 #sendMsg.wait{display:block;background:#f4f4f4;color:#444}
 .more{font-size:13px;color:#6b6b6b;margin-top:10px}
+.mainSend{display:block;width:100%;background:var(--brand);color:#fff;border:0;border-radius:12px;padding:15px;font:800 17px "IBM Plex Sans Arabic";cursor:pointer;margin-top:12px}
+.mainSend:disabled{opacity:.6;cursor:wait}
+.alt{margin-top:14px;font-size:13px;color:#6b6b6b;line-height:2}
+.alt a{color:#6b6b6b;text-decoration:underline;cursor:pointer}
 input.name{width:100%;border:1.5px solid #e5e5e5;border-radius:10px;padding:10px 12px;font:inherit;margin:8px 0}
 @media (max-width:720px){
   .card{grid-template-columns:1fr}
@@ -398,12 +402,10 @@ input.name{width:100%;border:1.5px solid #e5e5e5;border-radius:10px;padding:10px
   <input class="name" id="who" placeholder="مثال: سارة - قسم التسويق">
   <pre id="summary"></pre>
   <p id="sendMsg"></p>
-  <div class="row">
-    <button id="sheetBtn">إرسال للفريق ✓</button>
-    <button id="waBtn" class="wa">إرسال واتساب</button>
-    <button id="copyBtn" class="ghost">نسخ الملخص</button>
-    <button id="dlBtn" class="ghost">تحميل ملف الردود</button>
-    <button id="closeBtn" class="ghost">إغلاق</button>
+  <button id="sheetBtn" class="mainSend">إرسال للفريق ✓</button>
+  <div class="alt">
+    <span>إذا ما اشتغل الإرسال:</span>
+    <a href="#" id="waBtn">أرسلها واتساب</a> · <a href="#" id="copyBtn">نسخ الملخص</a> · <a href="#" id="dlBtn">تحميل ملف</a> · <a href="#" id="closeBtn">إغلاق</a>
   </div>
   <p style="font-size:13px;color:#6b6b6b;margin-bottom:0">اختياراتك محفوظة على هذا الجهاز، تقدر ترجع تكمل بأي وقت.</p>
 </div></div>
@@ -534,16 +536,16 @@ const modal = document.getElementById('modal');
 const openM = ()=>{ document.getElementById('summary').textContent = summary(false); msg.className=''; sheetBtn.textContent='إرسال للفريق ✓'; modal.classList.add('on'); };
 document.getElementById('sendBtn').onclick = openM;
 document.getElementById('who').oninput = ()=>document.getElementById('summary').textContent = summary(false);
-document.getElementById('closeBtn').onclick = ()=>modal.classList.remove('on');
+document.getElementById('closeBtn').onclick = e=>{ e.preventDefault(); modal.classList.remove('on'); };
 document.getElementById('approveAll').onclick = ()=>{
   D.posts.concat(D.videos).forEach(x=>{ S[x.id]=S[x.id]||{}; S[x.id].sel=true; }); S.__all=true; save(); render(); openM();
 };
-document.getElementById('copyBtn').onclick = async e=>{
+document.getElementById('copyBtn').onclick = async e=>{ e.preventDefault();
   try { await navigator.clipboard.writeText(summary()); e.target.textContent='تم النسخ ✓'; }
   catch(err){ const r=document.createRange(); r.selectNode(document.getElementById('summary')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent='انسخ النص المحدد'; }
 };
 const waLink = ()=> 'https://wa.me/'+String(D.waNumber||'').replace(/\D/g,'')+'?text='+encodeURIComponent(summary());
-document.getElementById('waBtn').onclick = ()=> window.open(waLink(),'_blank');
+document.getElementById('waBtn').onclick = e=>{ e.preventDefault(); window.open(waLink(),'_blank'); };
 const sheetBtn = document.getElementById('sheetBtn'), msg = document.getElementById('sendMsg');
 const say = (cls,t)=>{ msg.className=cls; msg.innerHTML=t; };
 if (!D.sheetUrl) { sheetBtn.style.display='none'; }
@@ -560,7 +562,7 @@ sheetBtn.onclick = async ()=>{
   if (ok) { S.__sentAt = f.sentAt; save(); sheetBtn.textContent='تم الإرسال ✓'; say('ok','وصلت ملاحظاتك للفريق، شكراً لك! 🧡 تقدر تعدل وترسل مرة ثانية بأي وقت.'); count(); }
   else say('err','ما قدرنا نرسل الحين. تأكد من الإنترنت وجرب مرة ثانية، أو اضغط <b>إرسال واتساب</b>.');
 };
-document.getElementById('dlBtn').onclick = ()=>{
+document.getElementById('dlBtn').onclick = e=>{ e.preventDefault();
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(feedback(),null,2)],{type:'application/json'}));
   a.download=`${D.planId}-v${D.version}-feedback.json`; a.click();
 };
